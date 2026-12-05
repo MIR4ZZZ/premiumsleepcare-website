@@ -11,13 +11,15 @@
 
   const form = document.querySelector('#quote-form');
   const footer = document.querySelector('.footer');
+  const study = document.querySelector('.construction');
   const smallScreen = matchMedia('(max-width: 540px)');
   let dockFrame = 0;
 
   function updateQuoteDock() {
     dockFrame = 0;
+    const showingStudy = document.documentElement.classList.contains('showroom-motion') && inView(study);
     document.body.classList.toggle('has-mobile-quote',
-      smallScreen.matches && scrollY > innerHeight * .55 && !inView(form) && !inView(footer));
+      smallScreen.matches && scrollY > innerHeight * .55 && !showingStudy && !inView(form) && !inView(footer));
   }
   function scheduleDock() {
     if (smallScreen.matches && !dockFrame) dockFrame = requestAnimationFrame(updateQuoteDock);
@@ -33,32 +35,37 @@
   // Keep the content readable in plain HTML and compact on touch layouts.
   const compact = matchMedia('(max-width: 900px)');
   function arrangeMaterials() {
+    const useDisclosures = compact.matches && !document.documentElement.classList.contains('showroom-motion');
     document.querySelectorAll('.study-note:not(:first-child)').forEach(note => {
       const disclosure = note.querySelector('details');
-      if (compact.matches && !disclosure) {
+      if (useDisclosures && !disclosure) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
         const title = note.querySelector('h3');
         summary.append(title);
         details.append(summary, note.querySelector('p:last-of-type'), note.querySelector('img'));
         note.append(details);
-      } else if (!compact.matches && disclosure) {
+      } else if (!useDisclosures && disclosure) {
         disclosure.replaceWith(disclosure.querySelector('h3'), disclosure.querySelector('p'), disclosure.querySelector('img'));
       }
     });
   }
   compact.addEventListener('change', arrangeMaterials);
-  arrangeMaterials();
 
-  if (gsap && ScrollTrigger && !constrained && 'IntersectionObserver' in window) {
+  if (gsap && ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     media.add('(min-width: 901px) and (min-height: 540px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
-      document.documentElement.classList.add('showroom-motion');
+      if (constrained) return;
       gsap.to('.room-image picture', {
         scale: 1.16, transformOrigin: '76% 76%', ease: 'none',
         scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
       });
+    });
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      document.documentElement.classList.add('showroom-motion');
+      arrangeMaterials();
+      updateQuoteDock();
       const plates = gsap.utils.toArray('.study-plates img');
       const notes = gsap.utils.toArray('.study-note');
       const links = gsap.utils.toArray('.study-stage a[href^="#study-"]');
@@ -80,10 +87,13 @@
       return () => {
         document.documentElement.classList.remove('showroom-motion');
         links.forEach(link => link.removeAttribute('aria-current'));
+        arrangeMaterials();
+        updateQuoteDock();
       };
     });
     document.fonts.ready.then(() => ScrollTrigger.refresh());
   }
+  arrangeMaterials();
   const scene = footer.querySelector('.footer-scene');
   const canvas = scene.querySelector('canvas');
   const fabric = scene.querySelector('img');

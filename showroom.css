@@ -288,6 +288,14 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 .showroom-motion .study-plates::after { background:linear-gradient(90deg,#0e2522ed,#132922bd 25%,transparent 69%) }
 .showroom-motion .study-stage nav { background:#142f29f2 }
 .showroom-motion .study-stage nav a[aria-current] { border-color:#bfddca }
+@media (max-width: 900px) {
+  .showroom-motion .study-notes { width:100%; padding-inline:var(--edge) }
+  .showroom-motion .study-note { justify-content:center }
+  .showroom-motion .study-note h3 { font-size:clamp(39px,8.6vw,72px); max-width:13ch; margin:10px 0 13px }
+  .showroom-motion .study-plates::after { background:linear-gradient(90deg,#0e2522e0,#0e25224d 65%,transparent) }
+  .showroom-motion .study-stage nav { bottom:max(2svh, env(safe-area-inset-bottom)); padding:0 4px }
+  .showroom-motion .study-stage nav a { min-height:48px; font-size:clamp(.75rem, 2.9vw, .9rem) }
+}
 .study-note,.study-note details { border-color:#658276 }
 :focus-visible { outline-color:#4d947f }
 .detail-view { padding:0; min-height:clamp(330px,34vw,610px) }

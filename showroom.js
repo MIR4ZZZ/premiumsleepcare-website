@@ -30,7 +30,16 @@ function setOptions(field, values, placeholder) {
 async function updateQuote() {
   const request = ++pendingRender;
   for (const button of document.querySelectorAll('.range-switcher button')) {
-    button.setAttribute('aria-pressed', String(button.value === modelField.value));
+    const active = button.value === modelField.value;
+    button.setAttribute('aria-pressed', String(active));
+    if (active && matchMedia('(max-width: 680px)').matches) {
+      const rail = button.parentElement;
+      const target = button.getBoundingClientRect();
+      const viewport = rail.getBoundingClientRect();
+      if (target.left < viewport.left || target.right > viewport.right) {
+        rail.scrollLeft += target.left - viewport.left - parseFloat(getComputedStyle(rail).scrollPaddingLeft);
+      }
+    }
   }
   const product = products.find(item => item.id === modelField.value);
   const options = product?.options || [];

@@ -4,33 +4,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const constrained = navigator.connection?.saveData ||
     navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2;
-  function inView(element) {
-    const { top, bottom } = element.getBoundingClientRect();
-    return top < innerHeight && bottom > 0;
-  }
-
-  const form = document.querySelector('#quote-form');
   const footer = document.querySelector('.footer');
-  const study = document.querySelector('.construction');
-  const smallScreen = matchMedia('(max-width: 540px)');
-  let dockFrame = 0;
-
-  function updateQuoteDock() {
-    dockFrame = 0;
-    const showingStudy = document.documentElement.classList.contains('showroom-motion') && inView(study);
-    document.body.classList.toggle('has-mobile-quote',
-      smallScreen.matches && scrollY > innerHeight * .55 && !showingStudy && !inView(form) && !inView(footer));
-  }
-  function scheduleDock() {
-    if (smallScreen.matches && !dockFrame) dockFrame = requestAnimationFrame(updateQuoteDock);
-  }
-  addEventListener('scroll', scheduleDock, { passive: true });
-  addEventListener('resize', updateQuoteDock);
-  smallScreen.addEventListener('change', updateQuoteDock);
-  document.querySelector('.mobile-quote').addEventListener('click', () => {
-    document.querySelector('#style-select').focus({ preventScroll: true });
-  });
-  updateQuoteDock();
 
   // Keep the content readable in plain HTML and compact on touch layouts.
   const compact = matchMedia('(max-width: 900px)');
@@ -55,17 +29,15 @@
   if (gsap && ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
-    media.add('(min-width: 901px) and (min-height: 540px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
-      if (constrained) return;
-      gsap.to('.room-image picture', {
-        scale: 1.16, transformOrigin: '76% 76%', ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
-      });
-    });
     media.add('(prefers-reduced-motion: no-preference)', () => {
       document.documentElement.classList.add('showroom-motion');
       arrangeMaterials();
-      updateQuoteDock();
+      if (!constrained) {
+        gsap.to('.room-image picture', {
+          scale: 1.16, transformOrigin: '76% 76%', ease: 'none',
+          scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
+        });
+      }
       const plates = gsap.utils.toArray('.study-plates img');
       const notes = gsap.utils.toArray('.study-note');
       const links = gsap.utils.toArray('.study-stage a[href^="#study-"]');
@@ -88,7 +60,6 @@
         document.documentElement.classList.remove('showroom-motion');
         links.forEach(link => link.removeAttribute('aria-current'));
         arrangeMaterials();
-        updateQuoteDock();
       };
     });
     document.fonts.ready.then(() => ScrollTrigger.refresh());

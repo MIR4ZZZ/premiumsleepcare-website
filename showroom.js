@@ -32,14 +32,6 @@ async function updateQuote() {
   for (const button of document.querySelectorAll('.range-switcher button')) {
     const active = button.value === modelField.value;
     button.setAttribute('aria-pressed', String(active));
-    if (active && matchMedia('(max-width: 680px)').matches) {
-      const rail = button.parentElement;
-      const target = button.getBoundingClientRect();
-      const viewport = rail.getBoundingClientRect();
-      if (target.left < viewport.left || target.right > viewport.right) {
-        rail.scrollLeft += target.left - viewport.left - parseFloat(getComputedStyle(rail).scrollPaddingLeft);
-      }
-    }
   }
   const product = products.find(item => item.id === modelField.value);
   const options = product?.options || [];
@@ -98,29 +90,55 @@ async function updateQuote() {
 
 if (products.length) {
   const switcher = document.querySelector('.range-switcher');
+  const mobileCatalogue = matchMedia('(max-width: 680px)');
+  const pocketLink = document.querySelector('#choose-pocket');
+  const backLink = document.querySelector('.catalogue-back');
+
+  function selectProduct(product) {
+    const available = product.options;
+    const score = option => Number(option.size === sizeField.value) * 4
+      + Number(option.style === styleField.value) * 2
+      + Number(String(option.thickness) === depthField.value);
+    const preferred = available.reduce((best, option) => score(option) > score(best) ? option : best);
+    modelField.value = product.id;
+    for (const [field, value] of [[styleField, preferred.style], [sizeField, preferred.size], [depthField, String(preferred.thickness)]]) {
+      field.replaceChildren(new Option(value, value, true, true));
+    }
+    updateQuote();
+  }
+
   for (const product of products) {
     modelField.add(new Option(product.name, product.id));
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = product.name;
     button.value = product.id;
+    const thumbnail = new Image(480, 360);
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    thumbnail.src = `/details/${product.id}-thumb.webp`;
+    button.append(thumbnail, product.name);
     button.addEventListener('click', () => {
-      const available = product.options;
-      const score = option => Number(option.size === sizeField.value) * 4
-        + Number(option.style === styleField.value) * 2
-        + Number(String(option.thickness) === depthField.value);
-      const preferred = available.reduce((best, option) => score(option) > score(best) ? option : best);
-      modelField.value = product.id;
-      for (const [field, value] of [[styleField, preferred.style], [sizeField, preferred.size], [depthField, String(preferred.thickness)]]) {
-        field.replaceChildren(new Option(value, value, true, true));
-      }
-      updateQuote();
+      selectProduct(product);
+      if (mobileCatalogue.matches) location.hash = 'model-detail';
     });
     switcher.append(button);
   }
   switcher.hidden = false;
-  document.querySelector('#choose-pocket').addEventListener('click', () => {
-    switcher.querySelector('[value="pocket-comfort"]').click();
+  function setPocketDestination() {
+    pocketLink.hash = mobileCatalogue.matches ? 'model-detail' : 'models';
+  }
+  setPocketDestination();
+  mobileCatalogue.addEventListener('change', setPocketDestination);
+  pocketLink.addEventListener('click', () => selectProduct(products.find(product => product.id === 'pocket-comfort')));
+  window.addEventListener('hashchange', event => {
+    if (!mobileCatalogue.matches) return;
+    if (location.hash === '#model-detail') backLink.focus({ preventScroll: true });
+    const priorHash = new URL(event.oldURL).hash;
+    if (location.hash === '#models' && (priorHash === '#model-detail' || priorHash === '#quote-form')) {
+      const selected = switcher.querySelector('[aria-pressed="true"]');
+      selected.focus({ preventScroll: true });
+      selected.scrollIntoView({ block: 'nearest' });
+    }
   });
   modelField.closest('label').hidden = true;
   modelField.value = 'pocket-comfort';

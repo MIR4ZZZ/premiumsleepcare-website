@@ -19,11 +19,11 @@
   <meta name="twitter:image" content="https://premiumsleepcare.in/assets/sleepcare-showroom-cover.jpg">
   <meta name="twitter:image:alt" content="Sleepcare logo above an ivory quilted Sleepcare mattress in a sunlit bedroom.">
   <title>Sleepcare — Comfort, down to the stitch</title>
-  <link rel="stylesheet" href="/showroom.css?v=mobile-picker">
+  <link rel="stylesheet" href="/showroom.css?v=photo-catalogue">
   <script defer src="/vendor/gsap.min.js"></script>
   <script defer src="/vendor/ScrollTrigger.min.js"></script>
   <script defer src="/catalog.js"></script>
-  <script defer src="/showroom.js?v=mobile-picker"></script>
+  <script defer src="/showroom.js?v=photo-catalogue"></script>
   <script defer src="/motion.js?v=mobile-layout"></script>
 </head>
 <body>
@@ -97,7 +97,8 @@
       </div>
       <p class="model-note">Choose a mattress to explore its finishes and available dimensions.</p>
       <div class="range-switcher" role="group" aria-label="Choose a mattress model" hidden></div>
-      <div class="model-picker">
+      <div class="model-picker" id="model-detail">
+        <a class="catalogue-back" href="#models"><span aria-hidden="true">&larr;</span> Back to all mattresses</a>
         <figure class="model-photo detail-view">
           <img id="model-image" src="/details/pocket-comfort-euro-top.webp" width="1536" height="1024" loading="lazy" alt="Pocket Comfort Euro Top illustrated finish detail">
           <figcaption id="model-caption">Pocket Comfort Euro Top · Illustrated finish detail</figcaption>

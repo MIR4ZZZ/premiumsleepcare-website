@@ -368,14 +368,24 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 .is-scrub .section-plate::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 28% 63%,#4a6546 0%,#294336 35%,transparent 75%); transform:scaleY(var(--field-height,.12)); transform-origin:30% 90%; opacity:var(--field-light,.32); will-change:transform,opacity }
 .is-scrub .section-poster { width:100%; height:100%; object-fit:contain }
 .section-plate.is-ready .section-poster { display:none }
-.mattress-assembly { position:absolute; top:0; left:0; width:910px; height:750px; transform-origin:0 0; pointer-events:none }
-.bottom-rail { position:absolute; top:734px; left:0; width:883px; height:16px }
-.mattress-piece { position:absolute; left:0; width:910px; transform-origin:left bottom; will-change:transform }
-.mattress-piece img { width:100%; height:auto; display:block }
-.piece-label { position:absolute; display:flex; align-items:center; gap:.45em; color:#fffceb; font:500 var(--label-size,16px)/1.2 var(--sans); white-space:nowrap; opacity:0; transition:opacity .18s; filter:drop-shadow(0 1px 3px #14211b) }
-.piece-label::before { content:""; position:absolute; left:-.65em; top:50%; transform:translate(-50%,-50%); width:.45em; height:.45em; border-radius:50%; background:#e8f3c5; border:1px solid #294434 }
-.mattress-piece.annotated .piece-label { opacity:1; background:#15271eee; padding:.30em .58em; border:1px solid #ffffff40; border-radius:2px }
-.is-scrub .section-caption { position:absolute; top:44%; left:var(--copy-left,66%); right:var(--gutter); transform:translateY(-35%); padding:0; pointer-events:none }
+.mattress-assembly { position:absolute; top:0; left:0; width:1672px; height:750px; transform-origin:0 0; pointer-events:none }
+.bottom-rail { position:absolute; top:734px; left:28px; width:1595px; height:16px }
+.mattress-piece { position:absolute; left:0; width:1672px; transform-origin:left bottom; will-change:transform }
+.mattress-piece img { width:100%; height:auto; display:block; filter:brightness(.88); transition:filter .19s }
+.mattress-piece.in-focus img { filter:brightness(1.08) }
+.material-callouts { position:absolute; inset:0; pointer-events:none; --leader:clamp(44px,8vw,144px); --elbow:clamp(16px,2vw,28px) }
+.material-callout { position:absolute; left:0; top:0; opacity:0; transition:opacity .14s; will-change:transform; color:#e9ffac }
+.material-callout.annotated { opacity:1 }
+.material-callout::before { content:""; position:absolute; z-index:1; width:14px; height:14px; left:-7px; top:-7px; border:3px solid #183d2a; border-radius:50%; background:#ebffac; box-shadow:0 0 0 2px #f5ffe1,0 0 0 6px #173c2b77 }
+.material-callout::after { content:""; position:absolute; height:3px; width:calc(var(--elbow)*1.4142); transform:rotate(-45deg); transform-origin:left center; background:currentColor; box-shadow:0 1px 2px #162e20 }
+.piece-label { position:absolute; left:var(--leader); top:calc(-1 * var(--elbow)); transform:translateY(-50%); padding:.36em .66em; border:1px solid #f5ffdb; border-radius:3px; background:#ecf6cb; color:#142e20; box-shadow:0 3px 15px #07160e61; font:600 clamp(17px,1.55vw,29px)/1.16 var(--sans); letter-spacing:-.02em; white-space:nowrap }
+.piece-label::before { content:""; position:absolute; right:100%; top:50%; width:calc(var(--leader) - var(--elbow) + 2px); height:3px; background:#e9ffac; box-shadow:0 1px 2px #162e20 }
+.is-scrub .section-caption { position:absolute; top:clamp(58px,7.6svh,94px); left:var(--gutter); max-width:min(40ch,60%); padding:0; pointer-events:none; text-shadow:0 1px 8px #12241c }
+.is-scrub .section-caption h3 { font-size:clamp(36px,3.8vw,70px) }
+.is-scrub .section-detail { margin-top:6px }
+.is-scrub .section-mast { text-shadow:0 1px 5px #0d1b12,0 0 10px #0d1b12; inset-inline:0; padding-inline:var(--gutter) }
+.is-scrub .section-caption { isolation:isolate }
+.is-scrub .section-caption::before { content:""; position:absolute; inset:-15px -23px; z-index:-1; background:#102018db; border-radius:10px; filter:blur(12px) }
 .is-scrub .cutaway-summary { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%) }
 .section-key { position:absolute; left:var(--gutter); right:var(--gutter); bottom:max(12px,2svh,env(safe-area-inset-bottom)); display:block }
 .section-key ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.2vw,24px) }
@@ -386,14 +396,15 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 @media(max-width:700px) and (orientation:portrait) {
  .section-mast { min-height:49px }
  .section-mast p,.section-mast a { font-size:9px }
- .is-scrub .section-caption { top:max(56px,7svh); left:var(--gutter); right:var(--gutter); transform:none }
- .section-caption h3 { font-size:clamp(36px,8.7vw,54px) }
+ .is-scrub .section-caption { top:max(56px,7svh); left:var(--gutter); right:var(--gutter); max-width:none }
+ .is-scrub .section-caption h3 { font-size:clamp(29px,7vw,44px) }
  .section-detail { margin-top:7px; font-size:14px }
  .section-key button { flex-direction:column; gap:4px; min-height:48px }
 }
 @media(max-height:490px) and (orientation:landscape) {
  .section-mast { min-height:40px }
- .section-caption h3 { font-size:clamp(27px,4vw,46px) }
+ .is-scrub .section-caption { top:40px }
+ .is-scrub .section-caption h3 { font-size:clamp(24px,3vw,40px) }
  .section-detail { margin-top:6px; font-size:13px }
 }
 

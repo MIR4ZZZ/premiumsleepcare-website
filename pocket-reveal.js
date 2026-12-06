@@ -1,96 +1,88 @@
 (() => {
-  const story = document.querySelector('.pocket-story');
-  const trigger = window.ScrollTrigger;
-  const video = story?.querySelector('.pocket-film');
-  if (!video || !trigger || !window.gsap || !window.IntersectionObserver ||
-      !video.canPlayType('video/mp4')) return;
+  const story = document.querySelector('.section-scroll');
+  if (!story || !window.ScrollTrigger || !window.IntersectionObserver) return;
+  const plate = story.querySelector('.section-plate');
+  const key = [...story.querySelectorAll('.section-key li')];
+  const detail = story.querySelector('.section-detail');
+  const overview = detail.textContent;
+  const descriptions = [
+    'The legs and slats support the mattress.',
+    'A cut-open fabric pocket reveals the steel coil inside.',
+    'A dense fibre sheet separates the springs from the foam.',
+    'The lower foam layer sits directly above the felt.',
+    'A softer cushioning layer sits beneath the quilt.',
+    'Piping finishes the edge where the quilt meets the green border.'
+  ];
+  // Each gap is measured in the fixed orthographic camera, as a fraction of its height.
+  const gaps = [0, .044, .038, .044, .049, .069];
+  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-width:701px) and (min-height:510px), (prefers-reduced-motion: no-preference) and (max-width:700px) and (min-height:610px)');
+  const connection = navigator.connection;
+  let scroll, observer, casing, layers = [], ready = false, failed = false, active = -1;
 
-  const stage = story.querySelector('.pocket-feature');
-  const label = story.querySelector('.pocket-label span');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height:340px)');
-  const portrait = matchMedia('(max-aspect-ratio:5/4)');
-  const data = navigator.connection;
-  let stop, failed = false;
+  function render(progress) {
+    if (!ready) return;
+    let shift = 0, current = 0;
+    const reveal = Math.max(0,Math.min(1,(progress-.02)/.17));
+    casing.style.clipPath = 'inset(0 0 0 '+(100*reveal*reveal*(3-2*reveal)).toFixed(2)+'%)';
+    layers.forEach((layer, i) => {
+      const t = i === 0 ? 1 : Math.max(0, Math.min(1, (progress - (.075 + (i-1)*.17)) / .16));
+      const open = t*t*(3-2*t);
+      shift += (1-open)*gaps[i];
+      layer.style.transform = 'translate3d(0,' + (shift*100).toFixed(3) + '%,0)';
+      layer.lastElementChild.style.opacity = i ? open : 1;
+      if (t > .20) current = i;
+    });
+    if (current !== active) {
+      key[active]?.removeAttribute('aria-current');
+      key[current].setAttribute('aria-current','step');
+      detail.textContent = descriptions[current];
+      active = current;
+    }
+  }
 
-  function enable() {
-    let progress = 0, wanted = 0, near = false, source = '';
-    function seek() {
-      if (video.readyState < 2 || video.seeking) return;
-      stage.toggleAttribute('data-film', progress > .15 && video.currentTime > .70);
-      if (Math.abs(video.currentTime - wanted) > .012) video.currentTime = wanted;
-    }
-
-    function render(p) {
-      progress = p;
-      // Frames 0 through 150 are authored at 30 fps. Scrub a paused decoder in either direction.
-      wanted = Math.round(p * 150) / 30;
-      if (p <= .15) stage.removeAttribute('data-film');
-      stage.toggleAttribute('data-inside', p >= .275);
-      stage.toggleAttribute('data-studio', p >= .335);
-      stage.toggleAttribute('data-cutaway', p >= .50);
-      const fade = Math.max(0, Math.min(1, (.335-p)/.075));
-      stage.style.setProperty('--room-shade', fade);
-      stage.style.setProperty('--intro-opacity', Math.max(0, Math.min(1,(.275-p)/.06)));
-      const material = p < .50 ? 'Pocket Comfort.' : p < .60 ? 'Quilted knit cover' :
-        p < .70 ? 'Super-soft foam' : p < .80 ? 'High-density PU foam' :
-        p < .89 ? 'Cotton felt' : 'Individually wrapped springs';
-      if (label.textContent !== material) label.textContent = material;
-      seek();
-    }
-
-    function prepare() {
-      if (!near) return;
-      const path = '/pocket-reveal/studio-' + (portrait.matches ? 'phone' : 'wide') + '.mp4';
-      if (source === path) return;
-      source = path;
-      stage.removeAttribute('data-film');
-      video.preload = 'auto';
-      video.src = path;
-      video.load();
-    }
-    function fail() {
-      failed = true;
-      configure();
-    }
-    story.classList.add('has-peel');
-    video.addEventListener('loadeddata', seek);
-    video.addEventListener('seeked', seek);
-    video.addEventListener('error', fail);
-    portrait.addEventListener('change', prepare);
-    const scroll = trigger.create({trigger:story,start:'top top',end:'bottom bottom',
-      onUpdate:self=>render(self.progress),onRefresh:self=>render(self.progress)});
-    const observer = new IntersectionObserver(([entry])=>{
-      near = entry.isIntersecting;
-      prepare();
-    },{rootMargin:'100% 0px'});
-    observer.observe(story);
-    render(scroll.progress);
-    return () => {
-      const bounds = story.getBoundingClientRect();
-      const inside = bounds.top <= 0 && bounds.bottom >= stage.clientHeight;
+  function configure() {
+    const allowed = motion.matches && !connection?.saveData && !failed;
+    if (allowed && !scroll) {
+      story.classList.add('is-scrub');
+      scroll = ScrollTrigger.create({trigger:story,start:'top top',end:'bottom bottom',
+        onUpdate:self=>render(self.progress),onRefresh:self=>render(self.progress)});
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const fragment = plate.querySelector('template').content.cloneNode(true);
+        const batch = [...fragment.querySelectorAll('.section-layer')];
+        casing = fragment.querySelector('.section-casing');
+        layers = batch;
+        // Decode offscreen so a partial model can never flash over the still.
+        plate.append(fragment);
+        Promise.all([casing, ...batch.map(layer=>layer.firstElementChild)].map(img=>img.decode())).then(() => {
+          if (layers !== batch) return;
+          ready = true;
+          render(scroll.progress);
+          plate.classList.add('is-ready');
+        }).catch(() => {
+          if (layers === batch) { failed = true; configure(); }
+        });
+      },{rootMargin:'110% 0px'});
+      observer.observe(story);
+      ScrollTrigger.refresh();
+    } else if (!allowed && scroll) {
       observer.disconnect();
       scroll.kill();
-      portrait.removeEventListener('change',prepare);
-      video.removeEventListener('loadeddata',seek);
-      video.removeEventListener('seeked',seek);
-      video.removeEventListener('error',fail);
-      video.removeAttribute('src');
-      video.load();
-      for (const name of ['data-inside','data-cutaway','data-studio','data-film']) stage.removeAttribute(name);
-      stage.style.removeProperty('--room-shade');
-      stage.style.removeProperty('--intro-opacity');
-      story.classList.remove('has-peel');
-      trigger.refresh();
-      if (inside) (progress>.50 ? story.querySelector('.pocket-still') : stage).scrollIntoView({block:'start'});
-    };
-  }
-  function configure() {
-    const allowed = motion.matches && !failed && !data?.saveData &&
-      !(navigator.deviceMemory<=2 || navigator.hardwareConcurrency<=2);
-    if (allowed && !stop) stop=enable();
-    if (!allowed && stop) { stop(); stop=null; }
+      scroll = null;
+      ready = false;
+      casing?.remove();
+      layers.forEach(layer=>layer.remove());
+      layers = [];
+      key[active]?.removeAttribute('aria-current');
+      active = -1;
+      detail.textContent = overview;
+      plate.classList.remove('is-ready');
+      story.classList.remove('is-scrub');
+      ScrollTrigger.refresh();
+    }
   }
   configure();
   motion.addEventListener('change',configure);
-  data?.addEventListener('change',configure);
+  connection?.addEventListener('change',configure);
 })();

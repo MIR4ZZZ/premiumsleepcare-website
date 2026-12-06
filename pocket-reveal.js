@@ -1,145 +1,96 @@
 (() => {
   const story = document.querySelector('.pocket-story');
   const trigger = window.ScrollTrigger;
-  if (!story || !window.gsap || !trigger || !window.IntersectionObserver || !window.ResizeObserver) return;
+  const video = story?.querySelector('.pocket-film');
+  if (!video || !trigger || !window.gsap || !window.IntersectionObserver ||
+      !video.canPlayType('video/mp4')) return;
 
   const stage = story.querySelector('.pocket-feature');
-  const world = story.querySelector('.pocket-world');
-  const canvas = story.querySelector('.pocket-peel');
-  const label = story.querySelector('.pocket-label');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 340px)');
+  const label = story.querySelector('.pocket-label span');
+  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height:340px)');
+  const portrait = matchMedia('(max-aspect-ratio:5/4)');
   const data = navigator.connection;
-  const frames = 72, perSheet = 6, columns = 3;
-  let close;
-  let failed = false;
+  let stop, failed = false;
 
   function enable() {
-    const sheets = new Map();
-    const pending = new Set();
-    let active = true, near = false;
-    let progress = 0, frame = 0, drawn = -1, direction = 1;
-    let width, height;
-
-    function draw() {
-      if (drawn === frame) return;
-      const image = sheets.get(Math.floor(frame / perSheet));
-      if (!image) return;
-      const { width: w, height: h } = canvas;
-      const tile = frame % perSheet;
-      ctx.drawImage(image, tile % columns * w, Math.floor(tile / columns) * h, w, h, 0, 0, w, h);
-      drawn = frame;
-      canvas.style.visibility = frame ? 'visible' : 'hidden';
-    }
-
-    async function load(sheet) {
-      if (sheet < 0 || sheet >= frames / perSheet || pending.has(sheet) || sheets.has(sheet)) return;
-      pending.add(sheet);
-      try {
-        const image = new Image();
-        image.src = '/pocket-reveal/peel-' + String(sheet).padStart(2, '0') + '.webp';
-        await image.decode();
-        if (!active) return;
-        const current = Math.floor(frame / perSheet);
-        if (Math.abs(sheet - current) <= 1) sheets.set(sheet, image);
-        draw();
-      } catch {
-        if (active) {
-          failed = true;
-          configure();
-        }
-      } finally {
-        pending.delete(sheet);
-      }
-    }
-
-    function requestFrames() {
-      if (!near) return;
-      const sheet = Math.floor(frame / perSheet);
-      for (const key of sheets.keys()) {
-        if (Math.abs(key - sheet) > 1) sheets.delete(key);
-      }
-      load(sheet);
-      load(sheet + direction);
-      draw();
+    let progress = 0, wanted = 0, near = false, source = '';
+    function seek() {
+      if (video.readyState < 2 || video.seeking) return;
+      stage.toggleAttribute('data-film', progress > .15 && video.currentTime > .70);
+      if (Math.abs(video.currentTime - wanted) > .012) video.currentTime = wanted;
     }
 
     function render(p) {
-      if (p !== progress) direction = p > progress ? 1 : -1;
       progress = p;
-      const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
-      const narrow = width <= 680;
-      const initial = Math.max(width / 1672, height / 941);
-      const end = Math.max(initial * (narrow ? 1.2 : 1.45), width / (narrow ? 400 : 980));
-      const t = clamp((p - .10) / .76, 0, 1);
-      const zoom = t * t * (3 - 2 * t);
-      const scale = initial + (end - initial) * zoom;
-      const fromX = (width - initial * 1672) * (narrow ? .65 : .5);
-      const fromY = (height - initial * 941) / 2;
-      const toX = clamp(width * (narrow ? .5 : .64) - 1010 * end, width - 1672 * end, 0);
-      const toY = clamp(height * (narrow ? .59 : .58) - 624 * end, height - 941 * end, 0);
-      world.style.transform = `translate3d(${fromX+(toX-fromX)*zoom}px,${fromY+(toY-fromY)*zoom}px,0) scale(${scale})`;
-
-      frame = Math.round(clamp((p - .20) / .64, 0, 1) * (frames - 1));
-      if (!frame) {
-        canvas.style.visibility = 'hidden';
-        drawn = -1;
-      }
-      const inside = p >= .22;
-      stage.toggleAttribute('data-inside', inside);
-      stage.style.setProperty('--intro-opacity', clamp((.22 - p) / .07, 0, 1));
-      const material = p >= .76 ? 'Individually wrapped springs' : p >= .61 ? 'Cotton felt' :
-        p >= .46 ? 'Super-soft foam' : 'Quilted knit cover';
+      // Frames 0 through 150 are authored at 30 fps. Scrub a paused decoder in either direction.
+      wanted = Math.round(p * 150) / 30;
+      if (p <= .15) stage.removeAttribute('data-film');
+      stage.toggleAttribute('data-inside', p >= .275);
+      stage.toggleAttribute('data-studio', p >= .335);
+      stage.toggleAttribute('data-cutaway', p >= .50);
+      const fade = Math.max(0, Math.min(1, (.335-p)/.075));
+      stage.style.setProperty('--room-shade', fade);
+      stage.style.setProperty('--intro-opacity', Math.max(0, Math.min(1,(.275-p)/.06)));
+      const material = p < .50 ? 'Pocket Comfort.' : p < .60 ? 'Quilted knit cover' :
+        p < .70 ? 'Super-soft foam' : p < .80 ? 'High-density PU foam' :
+        p < .89 ? 'Cotton felt' : 'Individually wrapped springs';
       if (label.textContent !== material) label.textContent = material;
-      requestFrames();
+      seek();
     }
 
-    function measure() {
-      width = stage.clientWidth;
-      height = stage.clientHeight;
-      render(progress);
+    function prepare() {
+      if (!near) return;
+      const path = '/pocket-reveal/studio-' + (portrait.matches ? 'phone' : 'wide') + '.mp4';
+      if (source === path) return;
+      source = path;
+      stage.removeAttribute('data-film');
+      video.preload = 'auto';
+      video.src = path;
+      video.load();
+    }
+    function fail() {
+      failed = true;
+      configure();
     }
     story.classList.add('has-peel');
-    measure();
-    const scroll = trigger.create({
-      trigger: story, start: 'top top', end: 'bottom bottom',
-      onUpdate: self => render(self.progress), onRefresh: self => render(self.progress),
-    });
-    const resize = new ResizeObserver(measure);
-    resize.observe(stage);
-    const proximity = new IntersectionObserver(([entry]) => {
+    video.addEventListener('loadeddata', seek);
+    video.addEventListener('seeked', seek);
+    video.addEventListener('error', fail);
+    portrait.addEventListener('change', prepare);
+    const scroll = trigger.create({trigger:story,start:'top top',end:'bottom bottom',
+      onUpdate:self=>render(self.progress),onRefresh:self=>render(self.progress)});
+    const observer = new IntersectionObserver(([entry])=>{
       near = entry.isIntersecting;
-      if (near) requestFrames();
-      else sheets.clear();
-    }, { rootMargin: '100% 0px' });
-    proximity.observe(story);
+      prepare();
+    },{rootMargin:'100% 0px'});
+    observer.observe(story);
+    render(scroll.progress);
     return () => {
-      const inScene = story.getBoundingClientRect().top <= 0 && story.getBoundingClientRect().bottom >= stage.clientHeight;
-      active = false;
-      proximity.disconnect();
-      resize.disconnect();
+      const bounds = story.getBoundingClientRect();
+      const inside = bounds.top <= 0 && bounds.bottom >= stage.clientHeight;
+      observer.disconnect();
       scroll.kill();
-      sheets.clear();
-      world.style.removeProperty('transform');
-      stage.removeAttribute('data-inside');
+      portrait.removeEventListener('change',prepare);
+      video.removeEventListener('loadeddata',seek);
+      video.removeEventListener('seeked',seek);
+      video.removeEventListener('error',fail);
+      video.removeAttribute('src');
+      video.load();
+      for (const name of ['data-inside','data-cutaway','data-studio','data-film']) stage.removeAttribute(name);
+      stage.style.removeProperty('--room-shade');
       stage.style.removeProperty('--intro-opacity');
       story.classList.remove('has-peel');
       trigger.refresh();
-      if (inScene) (progress > .25 ? story.querySelector('.pocket-still') : stage).scrollIntoView({block:'start'});
+      if (inside) (progress>.50 ? story.querySelector('.pocket-still') : stage).scrollIntoView({block:'start'});
     };
   }
-
   function configure() {
     const allowed = motion.matches && !failed && !data?.saveData &&
-      !(navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2);
-    if (allowed && !close) close = enable();
-    if (!allowed && close) {
-      close();
-      close = null;
-    }
+      !(navigator.deviceMemory<=2 || navigator.hardwareConcurrency<=2);
+    if (allowed && !stop) stop=enable();
+    if (!allowed && stop) { stop(); stop=null; }
   }
   configure();
-  motion.addEventListener('change', configure);
-  data?.addEventListener('change', configure);
+  motion.addEventListener('change',configure);
+  data?.addEventListener('change',configure);
 })();

@@ -350,22 +350,25 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 }
 
 .pocket-world { position:absolute; z-index:-2; inset:0; isolation:isolate; pointer-events:none }
-.pocket-peel,.pocket-label { display:none }
+.pocket-film,.pocket-label { display:none }
 .pocket-story { position:relative; background:#142f29; color:#fffefa }
 .pocket-still { padding:26px var(--edge) 0; max-width:900px; margin:auto }
 .pocket-still img { width:100%; height:auto }
 .pocket-still figcaption { margin:14px 0 6px; font:400 clamp(30px,5vw,48px)/1.1 var(--serif) }
 .pocket-description { max-width:900px; margin:auto; padding:0 var(--edge) 36px; color:#e1edde }
-.pocket-story.has-peel { height:320svh }
+.pocket-story.has-peel { height:380svh }
 .has-peel .pocket-feature {
  position:sticky; top:0; height:100svh; min-height:0;
 }
-.has-peel .pocket-world {
- inset:0 auto auto 0; width:1672px; height:941px; transform-origin:0 0; will-change:transform;
-}
-.has-peel .pocket-peel {
- display:block; visibility:hidden; position:absolute; left:672px; top:302px; width:640px; height:546px;
-}
+.has-peel .pocket-film { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; opacity:0 }
+.has-peel [data-film] .pocket-film { opacity:1 }
+.has-peel .pocket-feature::before { opacity:var(--room-shade,1) }
+.has-peel [data-studio] .pocket-copy { color:#172b26 }
+.has-peel .pocket-label small { display:none; font:500 .72rem/1.2 var(--sans); letter-spacing:.12em; text-transform:uppercase; margin-bottom:12px }
+.has-peel [data-cutaway] .pocket-label small { display:block }
+.has-peel [data-studio][data-inside] .pocket-label { color:#172b26 }
+.has-peel [data-studio] .pocket-copy .button { background:#234f47; color:white }
+.has-peel [data-cutaway] .pocket-label { background:#f5f2ebf5; padding:12px 18px }
 .has-peel .pocket-still { display:none }
 .has-peel .pocket-description { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%) }
 .has-peel .pocket-intro { opacity:var(--intro-opacity,1) }
@@ -376,7 +379,7 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
  font:400 clamp(38px,4.3vw,78px)/1 var(--serif); letter-spacing:-.025em;
 }
 @media(max-width:680px) {
- .pocket-story.has-peel { height:280svh }
+ .pocket-story.has-peel { height:340svh }
  .has-peel .pocket-feature { padding-block:clamp(20px,6svh,52px) 18px }
  .has-peel .pocket-titles { align-items:start }
  .has-peel [data-inside] .pocket-titles { display:block }
@@ -388,4 +391,8 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
  .has-peel .pocket-copy { max-width:42ch }
  .has-peel .pocket-copy h2 { font-size:44px; margin-block:7px }
  .has-peel .pocket-copy .button { margin-top:10px }
+}
+
+@media(min-width:681px) {
+ .has-peel [data-cutaway] .pocket-label { max-width:13ch; font-size:clamp(36px,3.7vw,60px) }
 }

@@ -362,15 +362,18 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 .section-caption,.cutaway-summary { padding:18px var(--gutter) }
 .section-caption h3 { margin:0; font:400 clamp(45px,5.5vw,105px)/.96 var(--serif); letter-spacing:-.042em }
 .section-detail { max-width:35ch; margin:16px 0 0; font:400 clamp(14px,1.1vw,19px)/1.5 var(--sans); color:#e0e7da }
-.section-scroll.is-scrub { height:340svh }
+.section-scroll.is-scrub { height:395svh }
 .is-scrub .section-studio { height:100svh; position:sticky; top:0; overflow:hidden; background:#101b16 }
 .is-scrub .section-plate { position:absolute; inset:0; overflow:hidden; z-index:-1 }
 .is-scrub .section-plate::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 28% 63%,#4a6546 0%,#294336 35%,transparent 75%); transform:scaleY(var(--field-height,.12)); transform-origin:30% 90%; opacity:var(--field-light,.32); will-change:transform,opacity }
-.is-scrub .section-poster { width:100%; height:100%; object-fit:contain }
+.is-scrub .section-poster { position:absolute; left:var(--shell-x,0); top:var(--shell-y,40%); width:var(--shell-width,100%); max-width:none; height:auto }
+.section-scroll:not(.is-scrub) .section-plate { padding-top:68px }
 .section-plate.is-ready .section-poster { display:none }
 .mattress-assembly { position:absolute; top:0; left:0; width:1672px; height:750px; transform-origin:0 0; pointer-events:none }
 .bottom-rail { position:absolute; top:734px; left:28px; width:1595px; height:16px }
 .mattress-piece { position:absolute; left:0; width:1672px; transform-origin:left bottom; will-change:transform }
+.stitched-jacket { position:absolute; top:166px; left:0; width:1672px; height:568px; pointer-events:none }
+.mattress-piece canvas { display:block; width:100%; height:auto }
 .mattress-piece img { width:100%; height:auto; display:block; filter:brightness(.88); transition:filter .19s }
 .mattress-piece.in-focus img { filter:brightness(1.08) }
 .material-callouts { position:absolute; inset:0; pointer-events:none; --leader:clamp(44px,8vw,144px); --elbow:clamp(16px,2vw,28px) }
@@ -388,7 +391,7 @@ select { width: 100%; min-height: 46px; padding: 6px 10px; border: 1px solid #a9
 .is-scrub .section-caption::before { content:""; position:absolute; inset:-15px -23px; z-index:-1; background:#102018db; border-radius:10px; filter:blur(12px) }
 .is-scrub .cutaway-summary { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%) }
 .section-key { position:absolute; left:var(--gutter); right:var(--gutter); bottom:max(12px,2svh,env(safe-area-inset-bottom)); display:block }
-.section-key ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(5px,1.2vw,24px) }
+.section-key ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(5px,1.2vw,24px) }
 .section-key button { display:flex; align-items:baseline; gap:9px; width:100%; min-height:44px; padding:12px 1px 4px; border:0; border-top:1px solid #ffffff69; border-radius:0; color:#e0e8d7; background:transparent; cursor:pointer; font:500 clamp(12px,1vw,18px)/1.25 var(--sans); text-align:left }
 .section-key button small { font-size:.73em; font-variant-numeric:tabular-nums }
 .section-key button[aria-current],.section-key button:hover { border-top:2px solid #d9edac; padding-top:11px; color:#eaffbc }

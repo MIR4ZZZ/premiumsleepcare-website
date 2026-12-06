@@ -1,149 +1,156 @@
 (() => {
   const story = document.querySelector('.section-scroll');
-  if (!story || !window.gsap?.quickTo || !window.ScrollTrigger || !window.IntersectionObserver) return;
+  if (!story) return;
   const stage = story.querySelector('.section-studio');
   const plate = story.querySelector('.section-plate');
-  const caption = story.querySelector('.section-caption');
-  const title = caption.querySelector('h3');
-  const detail = caption.querySelector('p');
-  const key = story.querySelector('.section-key');
-  const pin = story.querySelector('.material-pin');
-  const secondPin = pin.cloneNode(true);
-  pin.after(secondPin);
-  const items = [...key.querySelectorAll('li')];
-  const initial = [title.textContent, detail.textContent];
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-height:410px) and (min-width:300px)');
+  const caption = story.querySelector('.section-caption h3');
+  const detail = story.querySelector('.section-detail');
+  const nav = story.querySelector('.section-key');
+  const steps = [...nav.querySelectorAll('li')];
+  const enableButton = story.querySelector('.cutaway-enable');
+  let optedIn=false;
+  const stillCopy = [caption.textContent,detail.textContent];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const data = navigator.connection;
-  // Camera focus and the callout anchor use pixels from the same 1672 x 941 exposure.
-  const shots = [
-    {x:836,y:609, zoom:1.00,phone:1.25, pin:[550,769], other:[1580,837,'Timber leg']},
-    {x:843,y:604, zoom:1.54,phone:3.00, pin:[850,646], other:[1124,656,'Fabric sleeve']},
-    {x:667,y:514, zoom:1.56,phone:3.05, pin:[652,546]},
-    {x:914,y:435, zoom:1.61,phone:3.05, pin:[949,466]},
-    {x:1140,y:351,zoom:1.53,phone:2.94, pin:[1153,380]},
-    {x:1321,y:214,zoom:1.44,phone:2.65, pin:[1354,283], other:[1015,270,'Quilted knit']},
-    {x:836,y:415, zoom:1.00,phone:1.32}
+  // Coordinates belong to the registered 910px half-section. Each gap is shared by all layers above it.
+  const parts = [
+    {top:550,height:184,pin:[28,54],gap:.12},
+    {top:488,height:83,pin:[35,73],gap:.20},
+    {top:375,height:136,pin:[42,69],gap:.21},
+    {top:267,height:166,pin:[53,66],gap:.22},
+    {top:127,height:229,pin:[57,57],gap:.25}
   ];
-  const lift = [0,12,24,28,31,39];
-  const clamp = x => Math.max(0,Math.min(1,x));
-  const ease = x => x*x*(3-2*x);
-  const mix = (a,b,t) => a+(b-a)*t;
-  let scroll, observer, camera, planes = [], active=-1, broken=false, width=0, height=0;
+  const clamp = n => Math.min(1,Math.max(0,n));
+  let section,observer,near=false,enabled=false,failed=false,frame=0,active=-1;
+  let scale=1,travel=0,previous=-1;
 
-  const driver={progress:0};
-  const follow=gsap.quickTo(driver,'progress',{duration:.24,ease:'power2.out',onUpdate:()=>render(driver.progress)});
-  let entrance, captionMotion;
-
-  function render(p) {
-    if (!camera || !width) return;
-    const position = p*6;
-    const from = Math.min(5,Math.floor(position));
-    const local = position-from;
-    const t = ease(clamp(local));
-    const a=shots[from], b=shots[from+1];
-    const mobile=width<=700;
-    const zoom=mix(mobile?a.phone:a.zoom,mobile?b.phone:b.zoom,t);
-    const scale=width/1672*zoom;
-    const fy=mix(a.y,b.y,t), fx=mix(a.x,b.x,t);
-    const dx=Math.max(width-1672*scale,Math.min(0,width*.5-fx*scale));
-    const dy=height*(mobile?.57:.565)-fy*scale;
-    camera.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
-    const current=Math.min(5,Math.round(position));
-    let gap=0, pinGap=0, pinBend=0;
-    planes.forEach((layer,i)=>{
-      const openness=ease(clamp(position-i+1));
-      gap+=lift[i]*openness;
-      const bend=(i>=4 ? (i===5?.016:.009)*openness : 0);
-      layer.style.transform='matrix(1,'+(-bend)+',0,1,0,'+(-gap)+')';
-      if (i===current) { pinGap=gap; pinBend=bend; }
+  function draw() {
+    frame=0;
+    if (!section?.isConnected) return;
+    const distance=story.offsetHeight-stage.offsetHeight;
+    const p=clamp(-story.getBoundingClientRect().top/Math.max(1,distance));
+    if (p===previous) return;
+    previous=p;
+    const current=Math.min(4,Math.floor(p*5));
+    let rise=0;
+    parts.forEach((part,i)=>{
+      const phase=clamp((p-i*.14)/.43);
+      const open=.30*p+.70*phase*phase*(3-2*phase);
+      rise+=travel*part.gap*open;
+      const tilt=(i===4?-1.65:i===3?-.75:0)*open;
+      const piece=section.children[i+1];
+      piece.style.transform='translate3d(0,'+(-rise).toFixed(2)+'px,0) skewY('+tilt.toFixed(3)+'deg)';
+      piece.classList.toggle('annotated',current===i || p>.965);
     });
-    if (current!==active) {
-      items[active]?.firstElementChild.removeAttribute('aria-current');
-      const item=items[current];
-      item.firstElementChild.setAttribute('aria-current','step');
-      title.textContent=item.dataset.title;
-      detail.textContent=item.dataset.copy;
-      pin.lastElementChild.textContent=item.dataset.point;
-      if (active!==-1) {
-        captionMotion?.cancel();
-        captionMotion=caption.animate([{opacity:.25,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
-      }
+    plate.style.setProperty('--field-height',(.12+.88*p).toFixed(3));
+    plate.style.setProperty('--field-light',(.32+.68*p).toFixed(3));
+    if(current!==active){
+      steps[active]?.firstElementChild.removeAttribute('aria-current');
+      steps[current].firstElementChild.setAttribute('aria-current','step');
+      caption.textContent=steps[current].dataset.title;
+      detail.textContent=steps[current].dataset.copy;
       active=current;
     }
-    const [px,py]=shots[current].pin;
-    function place(label,x,y) {
-      const left=dx+x*scale, top=dy+(y-pinGap-pinBend*x)*scale;
-      label.style.transform='translate3d('+left+'px,'+top+'px,0)';
-      label.classList.toggle('pin-left',left>width-140);
-      label.style.opacity=ease(clamp((top-height*.25)/(height*.07)));
-      return left>16 && left<width-16 && top<height-85;
-    }
-    place(pin,px,py);
-    const other=shots[current].other;
-    secondPin.hidden=!other || Math.abs(other[0]-px)*scale<145 || !place(secondPin,other[0],other[1]);
-    if (!secondPin.hidden && secondPin.lastElementChild.textContent!==other[2]) secondPin.lastElementChild.textContent=other[2];
   }
 
-  function resize() {
-    width=stage.clientWidth;
-    height=stage.clientHeight;
-    if (scroll) render(scroll.progress);
+  function schedule() {
+    if (enabled && near && !frame) frame=requestAnimationFrame(draw);
   }
+
+  function size() {
+    if (!section?.isConnected) return;
+    const w=stage.clientWidth,h=stage.clientHeight;
+    const stacked=matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+    const ceiling=stacked?Math.min(230,Math.max(158,h*.25)):Math.max(54,h*.09);
+    const floor=h-(stacked?80:Math.max(68,h*.1));
+    const room=Math.max(80,floor-ceiling);
+    scale=Math.min(w*(stacked?1:.63)/910,room*.65/623);
+    // The rail is fixed. Fit the fully opened quilt, including its small bend, inside the stage.
+    travel=Math.max(0,room/scale-623-27);
+    section.style.transform='translate3d(0,'+(floor-750*scale)+'px,0) scale('+scale+')';
+    stage.style.setProperty('--copy-left',Math.min(w*.66,910*scale+Math.min(w*.073,110))+'px');
+    stage.style.setProperty('--label-size',Math.min(38,Math.max(10,Math.min(14,w*.019))/scale)+'px');
+    previous=-1;
+    draw();
+  }
+
+  async function load() {
+    const assembly=document.createElement('div');
+    section=assembly;
+    assembly.className='mattress-assembly';
+    assembly.setAttribute('aria-hidden','true');
+    const rail=new Image(883,16);
+    rail.className='bottom-rail';
+    rail.alt=''; rail.src='/details/split-rail.webp';
+    assembly.append(rail);
+    const pictures=[rail];
+    steps.forEach((step,i)=>{
+      const part=parts[i];
+      const piece=document.createElement('div');
+      piece.className='mattress-piece';
+      piece.style.top=part.top+'px';
+      const img=new Image(910,part.height);
+      img.alt=''; img.src='/details/split-'+step.dataset.slug+'.webp';
+      const label=document.createElement('span');
+      label.className='piece-label';
+      label.style.left=part.pin[0]+'%'; label.style.top=part.pin[1]+'%';
+      label.textContent=step.dataset.point;
+      piece.append(img,label);
+      assembly.append(piece);
+      pictures.push(img);
+    });
+    try { await Promise.all(pictures.map(img=>img.decode())); }
+    catch { if(section===assembly){failed=true;configure();} return; }
+    if(section!==assembly || !enabled) return;
+    plate.append(assembly);
+    size();
+    nav.hidden=false;
+    plate.classList.add('is-ready');
+  }
+
   function configure() {
-    const allowed=motion.matches && !data?.saveData && !broken;
-    if (allowed && !scroll) {
-      story.classList.add('is-scrub');
-      scroll=ScrollTrigger.create({trigger:story,start:'top top',end:'bottom bottom',
-        onUpdate:self=>{if(camera) follow(self.progress);},onRefresh:resize});
-      entrance=gsap.fromTo('.pocket-world',{yPercent:0},{yPercent:15,ease:'none',
-        scrollTrigger:{trigger:story,start:'top bottom',end:'top top',scrub:true}});
-      resize();
-      observer=new IntersectionObserver(([entry])=>{
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        const batch=items.map(item=>{
-          const img=new Image(1672,941);
-          img.alt='';
-          img.src='/details/cutaway-'+item.dataset.slug+'.webp';
-          return img;
-        });
-        planes=batch;
-        Promise.all(batch.map(img=>img.decode())).then(()=>{
-          if (planes!==batch) return;
-          camera=document.createElement('div');
-          camera.className='section-camera';
-          camera.setAttribute('aria-hidden','true');
-          camera.style.width='1672px'; camera.style.height='941px';
-          camera.append(...batch);
-          plate.append(camera);
-          key.hidden=false; pin.hidden=false;
-          driver.progress=scroll.progress;
-          render(scroll.progress);
-          plate.classList.add('is-ready');
-        }).catch(()=>{if(planes===batch){broken=true;configure();}});
-      },{rootMargin:'100% 0px'});
-      observer.observe(story);
-      ScrollTrigger.refresh();
-    } else if (!allowed && scroll) {
-      scroll.kill(); scroll=null;
-      entrance.scrollTrigger.kill(); entrance.revert(); follow.tween.pause(); captionMotion?.cancel();
-      observer.disconnect();
-      planes=[]; camera?.remove(); camera=null;
-      key.hidden=true; pin.hidden=true; secondPin.hidden=true;
-      items[active]?.firstElementChild.removeAttribute('aria-current'); active=-1;
-      [title.textContent,detail.textContent]=initial;
-      caption.style.removeProperty('opacity'); caption.style.removeProperty('transform');
-      plate.classList.remove('is-ready'); story.classList.remove('is-scrub');
-      ScrollTrigger.refresh();
+    const allow=!failed && (optedIn || (!reduced.matches && !data?.saveData));
+    enableButton.hidden=allow || failed;
+    if(allow===enabled) return;
+    enabled=allow;
+    story.classList.toggle('is-scrub',allow);
+    if(allow){
+      if(window.IntersectionObserver){
+        observer=new IntersectionObserver(([entry])=>{
+          near=entry.isIntersecting;
+          if(near && !section) load();
+          schedule();
+        },{rootMargin:'100% 0px'});
+        observer.observe(story);
+      } else { near=true; load(); }
+      window.addEventListener('scroll',schedule,{passive:true});
+      window.addEventListener('resize',size);
+    } else {
+      observer?.disconnect(); near=false;
+      window.removeEventListener('scroll',schedule);
+      window.removeEventListener('resize',size);
+      cancelAnimationFrame(frame); frame=0;
+      section?.remove(); section=null; previous=-1;
+      nav.hidden=true; plate.classList.remove('is-ready');
+      steps[active]?.firstElementChild.removeAttribute('aria-current'); active=-1;
+      [caption.textContent,detail.textContent]=stillCopy;
     }
+    window.ScrollTrigger?.refresh();
   }
-  key.addEventListener('click',e=>{
-    const item=e.target.closest('li');
-    if (!scroll || !item) return;
-    const index=items.indexOf(item);
-    window.scrollTo({top:scroll.start+(scroll.end-scroll.start)*index/6,behavior:'smooth'});
+  nav.addEventListener('click',event=>{
+    const i=steps.indexOf(event.target.closest('li'));
+    if(i<0 || !enabled) return;
+    const phase=i===4?.98:(i+.5)/5;
+    const top=scrollY+story.getBoundingClientRect().top+phase*(story.offsetHeight-stage.offsetHeight);
+    window.scrollTo({top,behavior:'smooth'});
   });
   configure();
-  motion.addEventListener('change',configure);
-  data?.addEventListener('change',configure);
+  enableButton.addEventListener('click',()=>{
+    optedIn=true;
+    configure();
+    story.scrollIntoView({block:'start',behavior:'instant'});
+  });
+  function preferenceChanged(){ optedIn=false; configure(); }
+  reduced.addEventListener('change',preferenceChanged);
+  data?.addEventListener('change',preferenceChanged);
 })();
